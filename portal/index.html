@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Umoja SACCO Procurement</title>
+  <!-- Local styles keep the workflow usable when the on-premises network cannot reach Tailwind. -->
+  <script async src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/portal-assets/portal.css">
+  <script src="/portal-assets/portal.js" defer></script>
+</head>
+<body>
+  <svg hidden aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="i-work" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V5a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M3 12c5 3 13 3 18 0m-9 0v3"/></symbol>
+    <symbol id="i-review" viewBox="0 0 24 24"><path d="M8 5h-3v15h14V5h-3"/><rect x="8" y="3" width="8" height="4" rx="1"/><path d="m8 13 3 3 5-6"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="m12 3 10 17H2L12 3Zm0 6v5m0 3v.1"/></symbol>
+    <symbol id="i-order" viewBox="0 0 24 24"><path d="m3 7 9-4 9 4-9 4-9-4Zm0 0v10l9 4 9-4V7m-9 4v10M7 5l9 4"/></symbol>
+    <symbol id="i-invoice" viewBox="0 0 24 24"><path d="M5 3h14v18l-3-2-4 2-4-2-3 2V3Zm4 5h6m-6 4h6"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/></symbol>
+  </defs></svg>
+  <a class="skip" href="#main">Skip to content</a>
+  <!-- The worker probes the company-scoped BC280 APIs under Windows SSPI. The header shows the result on each page. -->
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/"><span class="mark" aria-hidden="true"></span><span>Umoja SACCO Ltd<small>Greencom Agentic Procurement</small></span></a>
+      <div class="statusbar">
+        <span id="sync" class="sync" role="status"><i aria-hidden="true"></i><span>Checking BC280</span></span>
+        <span id="runtime" class="runtime" hidden></span>
+      </div>
+    </div>
+  </header>
+  <div class="layout">
+    <aside class="rail">
+      <button class="nav-toggle" type="button" aria-controls="navigation" aria-expanded="false">Menu</button>
+      <nav id="navigation" aria-label="Portal">
+        <a href="/"><svg class="glyph" aria-hidden="true"><use href="#i-work"/></svg>Overview</a>
+        <p>Procurement</p>
+        <a href="/requisition"><svg class="glyph" aria-hidden="true"><use href="#i-work"/></svg>Requisition</a>
+        <a href="/quotes"><svg class="glyph" aria-hidden="true"><use href="#i-upload"/></svg>Quotes</a>
+        <a href="/receiving"><svg class="glyph" aria-hidden="true"><use href="#i-order"/></svg>Receiving</a>
+        <a href="/invoice"><svg class="glyph" aria-hidden="true"><use href="#i-invoice"/></svg>Invoice match</a>
+        <p>Operations</p>
+        <a href="/reviews"><svg class="glyph" aria-hidden="true"><use href="#i-review"/></svg>Reviews</a>
+        <a href="/records"><svg class="glyph" aria-hidden="true"><use href="#i-order"/></svg>BC records</a>
+        <a href="/logs"><svg class="glyph" aria-hidden="true"><use href="#i-alert"/></svg>Logs</a>
+      </nav>
+    </aside>
+    <div class="content">
+      <main id="main">
+        <p id="connection-feedback" class="feedback bad" role="status"></p>
+        <!-- Each URL mounts only its own template, so a review poll cannot replace fields or uploads on a stage page. -->
+        <div id="page"></div>
+      </main>
+      <footer><span>Umoja SACCO Ltd · Business Central 28.0</span><span id="last-sync"></span></footer>
+    </div>
+  </div>
+
+  <template id="page-home">
+    <header class="page-head"><h1>Procurement overview</h1><p>Follow a request from branch supplies to a matched supplier invoice in BC280.</p></header>
+    <section id="attention" class="attention" aria-label="Next action" aria-live="polite"><p>Checking active procurement work…</p></section>
+    <section class="metrics" id="metrics" aria-label="Business Central totals"></section>
+    <section class="panel workflow" aria-labelledby="workflow">
+      <h2 id="workflow">How procurement works</h2>
+      <p class="hint">After each submission, open <a href="/reviews">Reviews</a> to inspect the evidence and approve the result.</p>
+      <ol>
+        <li><a href="/requisition">Submit a requisition</a><p>Use the Nakuru sample or enter your branch, items, and quantities. Approval gives you a REQ reference.</p></li>
+        <li><a href="/quotes">Compare three quotes</a><p>Use the approved REQ reference. Resolve flagged price differences, then approve the winning bid to create a purchase order.</p></li>
+        <li><a href="/receiving">Confirm delivered quantities</a><p>Select the purchase order, enter the actual counts, and approve the delivery.</p></li>
+        <li><a href="/invoice">Match the tax invoice</a><p>Upload the supplier PDF against that same order. Approval creates an unposted purchase invoice.</p></li>
+      </ol>
+    </section>
+  </template>
+
+  <template id="page-requisition">
+    <header class="page-head"><p class="role">Branch staff</p><h1>Request supplies</h1><p>Submit the items and quantities your branch needs. The worker checks HQ stock and your branch’s spending limit.</p></header>
+    <section class="panel form-panel" aria-labelledby="form-title">
+      <h2 id="form-title">Branch requisition</h2>
+      <p id="stage-notice" class="notice" hidden></p>
+      <form id="request-form" class="fields">
+              <div class="field"><label for="branch">Requesting branch</label><select id="branch"><option>HQ</option><option>NAKURU</option><option>MOMBASA</option></select></div>
+              <div class="field"><div class="label-line"><label for="request">Procurement request</label><button class="text-btn" id="preset" type="button">Use sample request</button></div><textarea id="request" required maxlength="4000" placeholder="Describe the items and quantities your branch needs."></textarea></div>
+              <details><summary>BC item availability</summary><div class="tablebox" id="catalog"></div></details>
+              <div class="form-foot"><button class="primary" type="submit">Submit requisition</button><p class="feedback" role="status"></p></div>
+            </form>
+    </section>
+    <div class="next-note"><strong>After you submit</strong><p>Open Reviews after submitting. Approving the allocation creates a REQ reference for the quote stage.</p><a href="/reviews">Open Reviews</a></div>
+  </template>
+
+  <template id="page-quotes">
+    <header class="page-head"><p class="role">Procurement team</p><h1>Compare supplier quotes</h1><p>Select an approved requisition. Upload three supplier quotes for the exact items and quantities marked for external purchase.</p></header>
+    <section class="panel form-panel" aria-labelledby="form-title">
+      <h2 id="form-title">Quote comparison</h2>
+      <p id="stage-notice" class="notice" hidden></p>
+      <form id="quotes-form" class="fields">
+              <div class="field"><label for="rfq">RFQ / approved requisition reference</label><select id="rfq" required><option value="">Select an approved requisition</option></select></div>
+              <div class="field"><span class="label">Supplier quotations</span><label class="upload" for="quotes"><svg class="glyph"><use href="#i-upload"/></svg><span>Choose files or drop three quotes here</span><span class="hint">PDF or Excel workbook (.xlsx)</span><input id="quotes" type="file" accept=".pdf,.xlsx" multiple required></label><ul class="files" id="quotes-files"></ul></div>
+              <details><summary>Download sample quotes</summary><div class="doclinks"><a href="/sample_docs/Quote_Mfano_IT_Supplies.pdf" download>Mfano Office &amp; IT Supplies · PDF</a><a href="/sample_docs/Quote_RiftValley_Tech.xlsx" download>Rift Valley Tech Solutions · Excel</a><a href="/sample_docs/Quote_Savannah_Biometrics.pdf" download>Savannah Biometrics &amp; Security · PDF</a></div></details>
+              <div class="form-foot"><button class="primary" type="submit">Submit three quotes</button><p class="feedback" role="status"></p></div>
+            </form>
+    </section>
+    <div class="next-note"><strong>After you submit</strong><p>In Reviews, inspect the comparison. A price more than 5% above historical cost requires a reply before approval. Approving the winning bid creates the purchase order.</p><a href="/reviews">Open Reviews</a></div>
+  </template>
+
+  <template id="page-receiving">
+    <header class="page-head"><p class="role">Branch storekeeper</p><h1>Record a delivery</h1><p>Choose the purchase order, count the delivered units, and enter the supplier’s delivery note reference.</p></header>
+    <section class="panel form-panel" aria-labelledby="form-title">
+      <h2 id="form-title">Delivery confirmation</h2>
+      <p id="stage-notice" class="notice" hidden></p>
+      <form id="receive-form" class="fields">
+              <div class="field"><label for="receiving-order">Purchase order</label><select id="receiving-order" required><option value="">Select a purchase order</option></select></div>
+              <div id="receiving-lines" class="tablebox receipt-lines" aria-live="polite"></div>
+              <div class="field"><label for="delivery-note">Supplier delivery note reference</label><input id="delivery-note" maxlength="120" required placeholder="Delivery note number"></div>
+              <div class="form-foot"><button class="primary" type="submit">Submit delivery note</button><p class="feedback" role="status"></p></div>
+            </form>
+    </section>
+    <div class="next-note"><strong>After you submit</strong><p>Review any difference between ordered and delivered units. Approval records the confirmation in BC and makes the confirmed quantities available for invoice matching.</p><a href="/reviews">Open Reviews</a></div>
+  </template>
+
+  <template id="page-invoice">
+    <header class="page-head"><p class="role">Accounts payable</p><h1>Match a supplier invoice</h1><p>Choose the same purchase order after receiving has been approved. Upload a PDF with selectable text and a KRA eTIMS CU invoice number.</p></header>
+    <section class="panel form-panel" aria-labelledby="form-title">
+      <h2 id="form-title">Supplier tax invoice</h2>
+      <p id="stage-notice" class="notice" hidden></p>
+      <form id="invoice-form" class="fields">
+              <div class="field"><label for="invoice-order">Purchase order</label><select id="invoice-order" required><option value="">Select a purchase order</option></select></div>
+              <div class="field"><span class="label">Supplier tax invoice</span><label for="invoice" class="upload"><svg class="glyph"><use href="#i-upload"/></svg><span>Choose a PDF or drop the invoice here</span><span class="hint">Include the KRA eTIMS CU invoice number</span><input id="invoice" type="file" accept=".pdf" required></label><ul class="files" id="invoice-files"></ul></div>
+              <a href="/sample_docs/Invoice_Mfano_eTIMS_Valid.pdf" download>Download sample eTIMS invoice</a>
+              <div class="form-foot"><button class="primary" type="submit">Submit invoice for matching</button><p class="feedback" role="status"></p></div>
+            </form>
+    </section>
+    <div class="next-note"><strong>After you submit</strong><p>In Reviews, verify the invoice against the agreed prices and confirmed quantities. Approval creates an unposted BC purchase invoice.</p><a href="/reviews">Open Reviews</a></div>
+  </template>
+  <template id="page-reviews">
+    <header class="page-head"><h1>Human review</h1><p>Review the worker’s evidence, reply to exceptions, and approve the proposed action in Business Central.</p></header>
+    <div class="panel controls review-controls">
+      <label for="queue-filter">Show<select id="queue-filter"><option value="active">Active tasks</option><option value="history">History</option><option value="all">All tasks</option></select></label>
+      <label for="task-filter">Find by task number or document reference<input id="task-filter" type="search"></label>
+      <button class="ghost" id="refresh" type="button">Refresh tasks</button>
+    </div>
+    <p id="focused-task" class="notice" hidden></p>
+    <div id="queue" class="queue"><p class="hint">Reading task history from BC280…</p></div>
+    <p id="review-feedback" class="feedback" role="status"></p>
+  </template>
+
+  <!-- The ledger displays live records. Staged invoice numbers come from unposted BC Purchase Headers. -->
+  <template id="page-records">
+    <header class="page-head"><h1>Business Central records</h1><p>Browse purchase orders, staged invoices, item availability, and suppliers for Umoja SACCO Ltd.</p></header>
+    <div class="records-nav"><a href="#orders-section">Purchase orders</a><a href="#invoices-section">Staged invoices</a><a href="#items-section">Items</a><a href="#vendors-section">Suppliers</a><button id="refresh" class="ghost" type="button">Refresh records</button></div>
+    <div class="record-stack">
+      <section class="panel" id="orders-section"><h2>Purchase orders</h2><div id="orders" class="tablebox"></div></section>
+      <section class="panel" id="invoices-section"><h2>Staged purchase invoices</h2><div id="invoices" class="tablebox"></div></section>
+      <section class="panel" id="items-section"><h2>Items</h2><div id="catalog" class="tablebox"></div></section>
+      <section class="panel" id="vendors-section"><h2>Suppliers</h2><div id="vendors" class="tablebox"></div></section>
+    </div>
+  </template>
+
+  <!-- The feed reads operational events from the local worker. Business Central still holds the audit evidence. -->
+  <template id="page-logs">
+    <header class="page-head"><h1>Worker logs</h1><p>Follow submissions, evaluations, review decisions, and worker warnings as they happen.</p></header>
+    <section class="panel" aria-label="Worker activity">
+      <div class="controls log-controls">
+        <label for="log-level">Level<select id="log-level"><option value="">All levels</option><option>INFO</option><option>WARNING</option><option>ERROR</option></select></label>
+        <div><button class="ghost" id="log-follow" aria-pressed="true" type="button">Pause live updates</button><button class="ghost" id="log-refresh" type="button">Refresh</button></div>
+      </div>
+      <div class="logbox" id="event-log" role="region" tabindex="0" aria-label="Recent worker events"><p>Reading worker activity…</p></div>
+    </section>
+    <p class="feedback" id="log-feedback" role="status"></p>
+    <p class="log-help">In VS Code, choose <strong>Terminal → Run Task → Watch procurement logs</strong>. Choose <strong>Watch all procurement logs</strong> to see HTTP access and worker diagnostics as well.</p>
+  </template>
+</body>
+</html>
