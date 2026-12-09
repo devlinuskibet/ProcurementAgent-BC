@@ -1,0 +1,34 @@
+{
+  "version": "2.0.0",
+  "options": { "cwd": "${workspaceFolder}" },
+  "problemMatcher": [],
+  "presentation": { "reveal": "always", "panel": "dedicated", "group": "procurement-logs" },
+  "tasks": [
+    {
+      "label": "Watch procurement logs",
+      "type": "process",
+      "command": "pwsh.exe",
+      "args": ["-NoLogo", "-NoProfile", "-File", ".vscode/watch-log.ps1", "activity"],
+      "detail": "Live procurement decisions and workflow events"
+    },
+    {
+      "label": "Watch HTTP access log",
+      "type": "process",
+      "command": "pwsh.exe",
+      "args": ["-NoLogo", "-NoProfile", "-File", ".vscode/watch-log.ps1", "access"],
+      "detail": "Worker requests and response status codes"
+    },
+    {
+      "label": "Watch worker error log",
+      "type": "process",
+      "command": "pwsh.exe",
+      "args": ["-NoLogo", "-NoProfile", "-File", ".vscode/watch-log.ps1", "errors"],
+      "detail": "Worker startup, warnings, and exceptions"
+    },
+    {
+      "label": "Watch all procurement logs",
+      "dependsOrder": "parallel",
+      "dependsOn": ["Watch procurement logs", "Watch HTTP access log", "Watch worker error log"]
+    }
+  ]
+}
