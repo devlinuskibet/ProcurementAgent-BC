@@ -1,0 +1,10 @@
+# Normalize source text across Windows checkouts and GitHub.
+* text=auto
+*.al text eol=lf
+*.py text eol=lf
+*.html text eol=lf
+*.js text eol=lf
+*.css text eol=lf
+*.json text eol=lf
+*.pdf binary
+*.xlsx binary
