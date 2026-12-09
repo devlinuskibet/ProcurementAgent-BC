@@ -1,0 +1,20 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Local BC280 - Umoja SACCO",
+      "type": "al",
+      "request": "launch",
+      "environmentType": "OnPrem",
+      "server": "http://localhost",
+      "serverInstance": "BC280",
+      "port": 7049,
+      "authentication": "Windows",
+      "company": "Umoja SACCO Ltd",
+      "startupObjectId": 50406,
+      "startupObjectType": "Page",
+      "breakOnError": "AllExceptClient",
+      "launchBrowser": true
+    }
+  ]
+}
